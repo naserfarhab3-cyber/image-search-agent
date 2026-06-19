@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Image Search Agent</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1100px;
+      margin: 40px auto;
+      padding: 20px;
+      background: #f7f7f7;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    p {
+      text-align: center;
+      color: #555;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 10px;
+      margin: 30px 0;
+    }
+
+    input {
+      flex: 1;
+      padding: 14px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+
+    button {
+      padding: 14px 22px;
+      font-size: 16px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      background: #111;
+      color: white;
+    }
+
+    #status {
+      margin-bottom: 20px;
+      font-size: 15px;
+      color: #333;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #ddd;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    .card img {
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .caption {
+      padding: 10px;
+      font-size: 14px;
+    }
+
+    .caption a {
+      display: inline-block;
+      margin-top: 8px;
+      color: #0066cc;
+      text-decoration: none;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>AI Image Search Agent</h1>
+  <p>Enter a word or phrase and get image results instantly.</p>
+
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="Example: coffee, car, mountain, business office" />
+    <button onclick="searchImages()">Search</button>
+  </div>
+
+  <div id="status"></div>
+  <div class="gallery" id="gallery"></div>
+
+  <script>
+    async function searchImages() {
+      const query = document.getElementById("searchInput").value.trim();
+      const gallery = document.getElementById("gallery");
+      const status = document.getElementById("status");
+
+      if (!query) {
+        status.innerText = "Please enter a word or phrase.";
+        return;
+      }
+
+      gallery.innerHTML = "";
+      status.innerText = "Loading images...";
+
+      try {
+        const webhookUrl = "https://farhabnaser.app.n8n.cloud/webhook/image-search?q=" + encodeURIComponent(query);
+
+        const response = await fetch(webhookUrl);
+        const data = await response.json();
+
+        if (!data.images || data.images.length === 0) {
+          status.innerText = `No images found for "${query}".`;
+          return;
+        }
+
+        status.innerText = `Showing results for "${data.query || query}"`;
+
+        data.images.forEach(img => {
+          const imageUrl = typeof img === "string" ? img : img.imageUrl;
+          const description = typeof img === "string" ? "Image result" : (img.description || "Image result");
+          const photographer = typeof img === "string" ? "" : (img.photographer || "");
+          const photographerLink = typeof img === "string" ? "" : (img.photographerLink || "");
+
+          const card = document.createElement("div");
+          card.className = "card";
+
+          card.innerHTML = `
+            <img src="${imageUrl}" alt="${description}">
+            <div class="caption">
+              <strong>${description}</strong><br>
+              ${photographer ? "By: " + photographer : ""}
+              ${photographerLink ? `<br><a href="${photographerLink}" target="_blank">View photographer</a>` : ""}
+            </div>
+          `;
+
+          gallery.appendChild(card);
+        });
+
+      } catch (error) {
+        console.error(error);
+        status.innerText = "Something went wrong. Check your n8n webhook, workflow activation, or CORS settings.";
+      }
+    }
+  </script>
+</body>
+</html>
